@@ -48,3 +48,48 @@ kept in `1st_diag_legacy`, `Lst_diag_legacy` and `all_diag_legacy`.
   AD flag at an MCI visit.
 * Per-dataset tables written by an older version still integrate: the
   expansion falls back to the label when `all_stage` is missing.
+
+## Contributing etiologies (v0.5.0)
+
+The UDS Form D1 records, for each etiology, whether it is the **primary**
+cause (`…IF = 1`), a **contributing** one (`…IF = 2`) or present but not
+contributing (`…IF = 3`). Up to v0.4.1 only the primary entered the outputs.
+From v0.5.0 the contributing etiologies are written in their own columns; the
+harmonised label (`all_diag`) and `all_etiology` do **not** change.
+
+| Column | Content |
+| :--- | :--- |
+| `all_etiology_contrib` | per visit, aligned with `all_diag` / `all_etiology`: contributing etiologies joined with `+` (`AD+VaD`); `none` when the visit records none; `NA` when the cohort does not record them |
+| `1st_etiology_contrib`, `Lst_etiology_contrib` | first / last visit with a known stage (same visits as `1st_etiology` / `Lst_etiology`) |
+| `etiology_contrib_<w>` | expanded master: contributing etiologies of the window (same visit as `diag_<w>`) |
+| `etiology_contrib_at_anchor` | anchor tool: contributing etiologies of the visit of the event |
+
+Rules:
+
+* Source: the UDS D1 pairs of `UDS_ETIOLOGIES` in `diagnosis.py` with
+  `…IF = 2` (presence flag 1, or missing for forms without the flag), the same
+  table that gives the primary etiology. An etiology that is primary at the
+  visit is never repeated as contributing.
+* Epilepsy is not listed (it stays the covariate `epilepsy_any`).
+* NACC: `NACCETPR` gives the primary. Contributing: the derived `NACCALZP`
+  (Alzheimer's disease) and `NACCLBDP` (Lewy body disease) = 2, which cover all
+  UDS versions (the raw UDS v3 `ALZDIS` / `LBDIS` columns are not released),
+  plus the raw D1 `…IF = 2` of the other etiologies. OASIS-3 and ABVIB: the D1
+  forms.
+* `Other` groups the non-neurodegenerative causes of the D1 form (depression,
+  other psychiatric disease, medications, systemic illness, alcohol, brain
+  injury, neoplasm, hydrocephalus, prion disease, Down syndrome ...).
+* ADNI, AIBL, MCSA, PREVENT-AD, NIFD, 4RTNI and A4 do not record contributing
+  etiologies: the columns are `NA` (not `none`), so "not recorded" is not read
+  as "no contributing cause".
+* A new cohort declares it in its pipeline: a stage function returning
+  `(stage, etiology, epilepsy, contributing)` instead of three values
+  (`uds_d1_stage_etiology_contrib` for a UDS D1 cohort; in the template,
+  `settings.diagnosis.etiology_contrib_column` / `etiology_contrib_map`; see
+  `docs/adding_a_cohort.md`).
+
+Example: a visit with Alzheimer's disease primary and cerebrovascular disease
+contributing is `all_diag = AD` (stage DEM), `all_etiology = AD`,
+`all_etiology_contrib = VaD`; at an MCI visit the label is `MCI`,
+`all_etiology = AD`, `all_etiology_contrib = VaD`.
+

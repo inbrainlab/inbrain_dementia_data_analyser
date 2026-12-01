@@ -27,6 +27,7 @@ DEFAULT_KEEP_COLUMNS = (
     "Databank", "ID",
     "1st_diag", "Lst_diag", "1st_diag_date", "Lst_diag_date",
     "1st_stage", "Lst_stage", "max_stage", "1st_etiology", "Lst_etiology", "epilepsy_any",
+    "1st_etiology_contrib", "Lst_etiology_contrib",
     "months_to_conversion", "conversion_to", "converted", "conversion_to_stage",
     "conversion_direction",
     "gender", "education", "race", "hispanic", "age_at_baseline",
@@ -178,7 +179,7 @@ def create_anchor_cohort(input_path: str | os.PathLike, *,
     for _f in [ANCHOR] + list(REQUIRED) + list(OPTIONAL):
         _needed_stems.update(MEASURE_GROUPS.get(_f, [_f]))
     _base_cols = {"uid", "ID", "Databank", "dataset", "cohort", "source",
-                  "Lst_diag", "Lst_stage", "Lst_etiology", "1st_diag_date",
+                  "Lst_diag", "Lst_stage", "Lst_etiology", "Lst_etiology_contrib", "1st_diag_date",
                   "age_at_1st_diag", "age_at_baseline",
                   f"{ANCHOR}_untimed_n"} | set(KEEP_COLUMNS) | set(REQUIRED_SUBJECT_COLUMNS)
     _win_tail = re.compile(r"_(pre\d*|pregt\d+|lt\d+|gt\d+)(_acq|_id|_"
@@ -192,7 +193,7 @@ def create_anchor_cohort(input_path: str | os.PathLike, *,
             continue
         m_ = _win_tail.search(c)
         if m_ and (c[:m_.start()] in _needed_stems
-                   or c[:m_.start()] in ("diag", "stage", "etiology")):
+                   or c[:m_.start()] in ("diag", "stage", "etiology", "etiology_contrib")):
             usecols.append(c)
     _print(f"Reading {len(usecols)} of {len(header)} columns of the expanded master "
           f"(stems: {sorted(_needed_stems)})")
@@ -594,7 +595,7 @@ def create_anchor_cohort(input_path: str | os.PathLike, *,
     out["diag_at_anchor"] = pd.NA
     out["diag_source"] = pd.NA
     # v0.4.0: stage and etiology of the same visit as diag_at_anchor
-    _dx_extra = [k for k in ("stage", "etiology")
+    _dx_extra = [k for k in ("stage", "etiology", "etiology_contrib")
                  if any(re.fullmatch(k + "_" + WIN_RE, c) for c in df.columns)]
     for _k in _dx_extra:
         out[f"{_k}_at_anchor"] = pd.NA
@@ -667,7 +668,8 @@ def create_anchor_cohort(input_path: str | os.PathLike, *,
         lst = lst.map(lambda x: split_cell(x)[-1] if pd.notna(x) else x)   # list -> last
         out.loc[need, "diag_at_anchor"] = lst
         out.loc[need & lst.notna(), "diag_source"] = "Lst_diag"
-        for _k, _col in (("stage", "Lst_stage"), ("etiology", "Lst_etiology")):
+        for _k, _col in (("stage", "Lst_stage"), ("etiology", "Lst_etiology"),
+                         ("etiology_contrib", "Lst_etiology_contrib")):
             if _k in _dx_extra and _col in df.columns:
                 out.loc[need, f"{_k}_at_anchor"] = out.loc[need, "uid"].map(df.set_index("uid")[_col])
 
@@ -742,7 +744,8 @@ def create_anchor_cohort(input_path: str | os.PathLike, *,
     feat_cols = [c for f in found for c in out.columns if c.startswith(f"{f}_")]
     rest = ["age_at_anchor", "age_at_anchor_source",
             "months_from_1st_diag", "months_from_1st_diag_source",
-            "diag_at_anchor", "stage_at_anchor", "etiology_at_anchor", "diag_source",
+            "diag_at_anchor", "stage_at_anchor", "etiology_at_anchor", "etiology_contrib_at_anchor",
+            "diag_source",
             "n_optional_matched"]
     order = list(dict.fromkeys(front + anchor_cols + [c for c in rest if c in out.columns] + feat_cols))
     out = out[order].sort_values(["uid", "anchor_event_n"]).reset_index(drop=True)

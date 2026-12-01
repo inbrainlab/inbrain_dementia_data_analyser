@@ -454,6 +454,7 @@ def merge_cohorts(root_path: str | os.PathLike, datasets: list[str] | None = Non
         "all_diag", "all_diag_date", "Diag_total",
         "1st_stage", "Lst_stage", "max_stage", "all_stage",
         "1st_etiology", "Lst_etiology", "all_etiology",
+        "1st_etiology_contrib", "Lst_etiology_contrib", "all_etiology_contrib",
         "epilepsy_any", "nb_of_epilepsy_visits",
         "1st_diag_legacy", "Lst_diag_legacy", "all_diag_legacy",
         "nb_of_visits", "nb_of_change", "nb_of_label_change",

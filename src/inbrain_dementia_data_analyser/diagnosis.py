@@ -21,6 +21,9 @@ From v0.4.0 every visit has
                  Dementia-NOS or Dementia-Other; syndromic cohorts without a
                  stage (NIFD, 4RTNI) keep the syndrome (bvFTD, PSP ...).
 * ``epy``        epilepsy recorded at the visit (covariate, not part of the label)
+* ``contrib``    (v0.5.0) contributing etiologies of the visit (UDS D1 ``...IF = 2``),
+                 '+'-joined, ``none`` when none; only for cohorts that record them
+                 (stage functions returning a 4-tuple). Never part of the label.
 
 The trajectory (number and time of changes, conversions) is computed on the
 STAGE only. The pre-0.4.0 compound label is kept in ``*_diag_legacy``.
@@ -101,8 +104,10 @@ def add_dx_columns(dx: pd.DataFrame, stage_fn: Callable[[pd.Series], tuple],
                    legacy_col: str = "DX_LABEL") -> pd.DataFrame:
     """Add DX_STAGE, DX_ETIOLOGY, DX_EPY and the harmonised DX_LABEL.
 
-    ``stage_fn(row) -> (stage, etiology, epy)``. The pre-0.4.0 label, when
-    present in ``legacy_col``, is moved to ``DX_LEGACY``.
+    ``stage_fn(row) -> (stage, etiology, epy)`` or, for cohorts that record
+    contributing etiologies, ``(stage, etiology, epy, contrib)`` (v0.5.0), which
+    also adds ``DX_ETIOLOGY_CONTRIB``. The pre-0.4.0 label, when present in
+    ``legacy_col``, is moved to ``DX_LEGACY``.
     """
     dx = dx.copy()
     dx["DX_LEGACY"] = dx[legacy_col] if legacy_col in dx.columns else np.nan
@@ -110,10 +115,16 @@ def add_dx_columns(dx: pd.DataFrame, stage_fn: Callable[[pd.Series], tuple],
         for c in ("DX_STAGE", "DX_ETIOLOGY", "DX_EPY", "DX_LABEL"):
             dx[c] = pd.Series(dtype=object)
         return dx
-    res = dx.apply(lambda r: pd.Series(stage_fn(r), index=["DX_STAGE", "DX_ETIOLOGY", "DX_EPY"]), axis=1)
+    tuples = [tuple(stage_fn(r)) for _, r in dx.iterrows()]
+    width = max(len(t) for t in tuples)
+    tuples = [t + (np.nan,) * (width - len(t)) for t in tuples]
+    cols = ["DX_STAGE", "DX_ETIOLOGY", "DX_EPY", "DX_ETIOLOGY_CONTRIB"][:width]
+    res = pd.DataFrame(tuples, index=dx.index, columns=cols)
     dx["DX_STAGE"] = res["DX_STAGE"].fillna("Unknown").astype(str)
     dx["DX_ETIOLOGY"] = res["DX_ETIOLOGY"].fillna("unknown").astype(str)
     dx["DX_EPY"] = res["DX_EPY"]
+    if width >= 4:
+        dx["DX_ETIOLOGY_CONTRIB"] = res["DX_ETIOLOGY_CONTRIB"]
     dx["DX_LABEL"] = [harmonised_label(s, e) for s, e in zip(dx["DX_STAGE"], dx["DX_ETIOLOGY"])]
     return dx
 
@@ -176,6 +187,11 @@ def trajectory_record(ptid, grp: pd.DataFrame, dates: list, *,
         "Lst_diag_legacy": legacy[-1],
         "all_diag_legacy": list_str(legacy),
     }
+    if "DX_ETIOLOGY_CONTRIB" in grp.columns and grp["DX_ETIOLOGY_CONTRIB"].notna().any():
+        contrib = grp["DX_ETIOLOGY_CONTRIB"].fillna("NA").astype(str).tolist()
+        rec["1st_etiology_contrib"] = contrib[i0]
+        rec["Lst_etiology_contrib"] = contrib[i1]
+        rec["all_etiology_contrib"] = "|".join(contrib)        # aligned with all_diag
     if "DX_EPY" in grp.columns and grp["DX_EPY"].notna().any():
         epy = grp["DX_EPY"].fillna(False).astype(bool)
         rec["epilepsy_any"] = int(epy.any())
@@ -255,6 +271,33 @@ def uds_d1_stage_etiology(row) -> tuple:
     return stage, etiology, epy
 
 
+def uds_d1_contributing(row, exclude: str = "") -> str:
+    """Contributing etiologies (``...IF = 2``) of one UDS D1 visit (v0.5.0).
+
+    Same flag / IF pairs as the primary (``UDS_ETIOLOGIES``): presence flag 1,
+    or no flag column (UDS v1-v2 forms), and IF = 2. Etiologies in ``exclude``
+    (the primary, '+'-joined) are not repeated; epilepsy is never listed (it is
+    the ``epy`` covariate). Returns the etiologies '+'-joined, or ``none``.
+    """
+    excl = set(str(exclude).split("+")) if exclude else set()
+    found = []
+    for lab, flag, ifcol in UDS_ETIOLOGIES:
+        if lab == "Epilepsy":
+            continue
+        f, lvl = _get(row, flag), _get(row, ifcol)
+        if lvl == 2 and (f == 1 or np.isnan(f)):
+            found.append(lab)
+    items = sorted({i for i in found if i not in excl})
+    return "+".join(items) if items else "none"
+
+
+def uds_d1_stage_etiology_contrib(row) -> tuple:
+    """(stage, primary etiology, epilepsy, contributing etiologies) from the UDS D1."""
+    stage, etiology, epy = uds_d1_stage_etiology(row)
+    contrib = "none" if stage == "CN" else uds_d1_contributing(row, exclude=etiology)
+    return stage, etiology, epy, contrib
+
+
 # --------------------------------------------------------------------------- NACC derived variables
 NACCUDSD_STAGE = {1: "CN", 2: "IMPNOMCI", 3: "MCI", 4: "DEM"}
 NACCETPR_ETIOLOGY = {1: "AD", 2: "LBD", 3: "MSA", 4: "PSP", 5: "CBS", 6: "FTD", 7: "FTD", 8: "VaD",
@@ -282,3 +325,22 @@ def nacc_stage_etiology(row) -> tuple:
     if etiology == "none":           # 88 with an impaired stage: inconsistent -> unknown
         etiology = "unknown"
     return stage, etiology, epy
+
+
+#: NACC derived "primary / contributing / non-contributing" variables (all UDS
+#: versions); the raw UDS v3 Alzheimer and Lewy body columns are not released.
+NACC_CONTRIB_DERIVED = (("AD", "NACCALZP"), ("LBD", "NACCLBDP"))
+
+
+def nacc_stage_etiology_contrib(row) -> tuple:
+    """NACC (v0.5.0): stage and primary as ``nacc_stage_etiology``; contributing
+    etiologies from ``NACCALZP`` / ``NACCLBDP`` = 2 and the raw D1 ``...IF = 2``."""
+    stage, etiology, epy = nacc_stage_etiology(row)
+    if stage == "CN":
+        return stage, etiology, epy, "none"
+    raw = uds_d1_contributing(row, exclude=etiology)
+    items = set() if raw == "none" else set(raw.split("+"))
+    items |= {lab for lab, col in NACC_CONTRIB_DERIVED if _get(row, col) == 2}
+    items -= set(str(etiology).split("+"))
+    return stage, etiology, epy, "+".join(sorted(items)) if items else "none"
+

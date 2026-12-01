@@ -79,7 +79,7 @@ import re
 from functools import reduce
 
 from ..datasets.base import DatasetContext
-from ..diagnosis import add_dx_columns, trajectory_record, uds_d1_stage_etiology
+from ..diagnosis import add_dx_columns, trajectory_record, uds_d1_stage_etiology_contrib
 from ..imaging.scanner import add_scanner_channels
 from ..imaging.sessions import session_id_columns
 from ..series import build_scored_columns, list_str
@@ -312,7 +312,7 @@ def build_diagnosis(df_raw: pd.DataFrame) -> pd.DataFrame:
     dx = normalise_id(df_raw.copy())
     dx = sort_days(dx)
     dx["DX_LABEL"] = dx.apply(_classify_oasis, axis=1)   # pre-0.4.0 label -> *_diag_legacy
-    dx = add_dx_columns(dx, uds_d1_stage_etiology)  # UDS D1 v1.2-v3 (upper/lower case)
+    dx = add_dx_columns(dx, uds_d1_stage_etiology_contrib)  # UDS D1 v1.2-v3 (upper/lower case)
     dx = dx.sort_values(["PTID", "_days"])
 
     records = []

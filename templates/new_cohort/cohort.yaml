@@ -1,0 +1,71 @@
+# =============================================================================
+# TEMPLATE - dataset file of a new cohort
+# Copy to configs/datasets/<mycohort>.yaml and replace every <...>.
+# Keys: docs/configuration.md ("datasets/<name>.yaml"). Guide: docs/adding_a_cohort.md
+# Run `inbrain-dementia check-config` after editing.
+# =============================================================================
+name: MYCOHORT                       # key used everywhere (merge_order, variables.yaml ...); upper case, no spaces
+label: "<Full name of the study (acronym)>"
+portal: "<URL where the data are requested>"
+description: "<one line - design, population, follow-up>"
+folder: Tables_MYCOHORT              # raw folder under the root path
+output_folder: Integrated_MYCOHORT
+output_file: MYCOHORT_longitudinal.csv
+subject_id: <SUBJECT_ID_COLUMN>      # subject column shared by the tables
+time_axis: date                      # date | days | months | visit
+module: template_cohort              # rename to your module (datasets/<mycohort>.py) once you copy the template
+ida:
+  enabled: false                     # true when you put a LONI IDA search export (idaSearch_*.csv) in the folder
+  required: false
+# raw_missing_values: [-4, -9]       # codes meaning "missing" in every column read through variables.yaml
+
+tables:
+  # Every raw file the pipeline reads. {date} = any download date; * = any text.
+  visits:                            # one row per clinical visit: diagnosis + scores
+    pattern: MYCOHORT_visits_{date}.csv
+    required: true
+    generic: true                    # variables.yaml sources on this table are read without code
+    id_column: <SUBJECT_ID_COLUMN>
+    date_column: <VISIT_DATE_COLUMN>
+    columns: [<DIAGNOSIS_COLUMN>]    # columns that must exist (checked by `validate`)
+  demographics:                      # one row per subject (or per visit: the first is used)
+    pattern: MYCOHORT_demographics_{date}.csv
+    required: true
+    id_columns: [<SUBJECT_ID_COLUMN>]
+  # a second long table, e.g. a neuropsychology battery with its own date:
+  # neuropsych:
+  #   pattern: MYCOHORT_neuropsych_{date}.csv
+  #   required: false
+  #   generic: true
+  #   id_column: <SUBJECT_ID_COLUMN>
+  #   date_column: <TEST_DATE_COLUMN>
+
+settings:
+  # Read by datasets/template_cohort.py (see the header of that file).
+  diagnosis:
+    table: visits
+    date_column: <VISIT_DATE_COLUMN>
+    stage_column: <DIAGNOSIS_COLUMN>
+    stage_map:                       # raw code -> CN | IMPNOMCI | MCI | DEM (unlisted -> Unknown)
+      '1': CN
+      '2': MCI
+      '3': DEM
+    etiology_column: <ETIOLOGY_COLUMN>   # remove when the cohort records no etiology
+    etiology_map:                    # raw code -> AD | LBD | FTD | VaD | PSP | CBS | MSA | PD | HD | Other
+      '1': AD
+      '2': LBD
+      '3': FTD
+      '4': VaD
+      '9': Other
+    # etiology_contrib_column: <CONTRIB_ETIOLOGY_COLUMN>   # only if the cohort records contributing causes
+    # etiology_contrib_map: {'1': AD, '4': VaD}
+    # static_stage: CN               # instead of stage_column: every subject has this stage
+  demographics:
+    table: demographics
+    columns:                         # output column: raw column (raw codes; harmonised at the merge)
+      gender: <SEX_COLUMN>
+      race: <RACE_COLUMN>
+      hispanic: <ETHNICITY_COLUMN>
+      education: <EDUCATION_YEARS_COLUMN>
+      APOE_genotype: <APOE_COLUMN>
+      age_at_1st_visit: <AGE_AT_ENTRY_COLUMN>

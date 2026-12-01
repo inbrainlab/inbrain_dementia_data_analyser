@@ -1,0 +1,59 @@
+# =============================================================================
+# TEMPLATE - blocks to add to the shared configuration files for a new cohort
+# (MYCOHORT). Paste each block into the file named in its header; keep the
+# indentation of that file. Guide: docs/adding_a_cohort.md
+# =============================================================================
+
+# ---------------------------------------------------------------- configs/integration.yaml
+# 1) add the cohort to merge_order (a cohort not listed is not merged):
+merge_order: [ADNI, A4, NACC, ABVIB, AIBL, PREVENTAD, MCSA, 4RTNI, NIFD, OASIS, MYCOHORT]
+# 2) only when time_axis is not "date" - say how acquisition times are written:
+# expand:
+#   day_offset_banks: [A4, OASIS, MYCOHORT]       # days since entry / consent
+#   age_month_banks: [PREVENTAD]                   # age in months
+#   visit_number_banks: [4RTNI, MCSA]              # visit numbers
+# time_axis:
+#   numeric_acquisition_unit: {MYCOHORT: days}     # days | months | null (visit index)
+
+# ---------------------------------------------------------------- configs/variables.yaml
+# One source per variable the cohort has, under the EXISTING entry of that
+# variable (same name = same columns after the merge). A variable that no
+# cohort has yet gets a new entry (label, domain, valid_range, expand).
+#   MMSE:
+#     sources:
+#       ...existing cohorts...
+#       MYCOHORT: {table: visits, column: <MMSE_TOTAL_COLUMN>}
+#   CDR_SB:
+#     sources:
+#       MYCOHORT: {table: visits, column: <CDR_SB_COLUMN>, missing_values: [-4]}
+#   BMI:
+#     sources:
+#       MYCOHORT: {table: visits, transform: bmi, params: {weight: <KG>, height: <CM>}}
+#   LM_II:
+#     sources:
+#       MYCOHORT: {table: neuropsych, column: <LM_DELAYED>, date_column: <TEST_DATE>}
+
+# ---------------------------------------------------------------- configs/demographics.yaml
+# Only for codes that are not already understood (sex 1/2, M/F, Male/Female are).
+# race_codes:
+#   MYCOHORT: {'1': White, '2': Black, '3': Asian, '4': AIAN, '5': NHPI, '6': Multiracial, '9': null}
+# hispanic_codes:
+#   MYCOHORT: {'0': 0.0, '1': 1.0, '9': null}
+# handedness_codes:
+#   MYCOHORT: {'1': R, '2': L, '3': A}
+
+# ---------------------------------------------------------------- configs/harmonization.yaml
+# Only when a column needs another name in the merged table, e.g. an age column:
+# column_rename:
+#   MYCOHORT: {AGE_ENTRY: age_at_entry}
+# age_priority already accepts: age_at_baseline, age_at_screen, age_at_consent,
+# entry_age, age_at_1st_visit, age_at_entry
+
+# ---------------------------------------------------------------- configs/diagnosis.yaml
+# Only when the cohort writes a label that diag_map does not know yet
+# (the template module already writes harmonised labels):
+# diag_map:
+#   PROBABLE AD: AD
+
+# ---------------------------------------------------------------- configs/imaging.yaml
+# Nothing, unless the cohort has an imaging type or tracer that is not listed.

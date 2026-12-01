@@ -400,7 +400,9 @@ Details: [docs/configuration.md](docs/configuration.md).
 * **Diagnosis** - since v0.4.0 the label is built from a cognitive stage
   (CN / IMPNOMCI / MCI / DEM) and a primary etiology (`docs/diagnosis.md`).
   MCSA has no etiology; NIFD and 4RTNI have no stage; the MCSA code
-  `FCOGIMPR = 4` is undocumented and treated as Unknown.
+  `FCOGIMPR = 4` is undocumented and treated as Unknown. Since v0.5.0 the
+  contributing etiologies (UDS Form D1; NACC, OASIS-3, ABVIB) are in
+  `all_etiology_contrib`; they never enter the label.
 
 * **ADNI** - ECog totals (`ECOG_PT`, `ECOG_SP`) are sums of the answered
   items of the 12-item forms (code 9 "don't know" excluded); the usual ECog
@@ -454,13 +456,18 @@ src/inbrain_dementia_data_analyser/
   series.py variables.py transforms.py clinical.py fluid.py
   imaging/              ida.py (LONI IDA export), sessions.py, scanner.py
   datasets/             one pipeline per dataset (adni.py ... rtni4.py) + base.py
+                        + template_cohort.py (template for a new cohort)
   integration/          merge.py, expand.py, common.py
   cohorts/              anchor.py, multimodal.py, longitudinal.py, longitudinal_multimodal.py
   figures/              cohort figures: data.py, cross_sectional.py, longitudinal.py, report.py
 tests/                  pytest, synthetic data only
 tools/                  compare_outputs.py (regression), make_docs.py
-docs/                   datasets, variables, output schema, configuration, figures, refactor report
+docs/                   datasets, variables, output schema, configuration, figures,
+                        adding a cohort, refactor report
+templates/new_cohort/   templates for a new cohort (YAML, config blocks, test, information sheet)
 examples/               quickstart notebook
+.github/                pull-request and issue templates
+CONTRIBUTING.md         how to contribute
 ```
 
 ## 10. Citing and data use
@@ -468,3 +475,23 @@ examples/               quickstart notebook
 See `CITATION.cff`. Publications must also cite and acknowledge each dataset
 as required by its data use agreement (ADNI, AIBL, NACC, OASIS-3, A4,
 PREVENT-AD, MCSA, NIFD, 4RTNI, ABVIB).
+
+## 11. Contributing and adding a cohort
+
+New cohorts, variables and fixes come in as pull requests from a fork
+([CONTRIBUTING.md](CONTRIBUTING.md)); the lab reviews and merges them. A new
+cohort needs:
+
+| What | Where |
+|---|---|
+| information sheet + data dictionary + file headers (no data) | `templates/new_cohort/cohort_information.md` |
+| dataset file (raw tables, subject ID, time axis, diagnosis and demographics settings) | `configs/datasets/<cohort>.yaml` from `templates/new_cohort/cohort.yaml` |
+| pipeline module | `datasets/<cohort>.py` from `datasets/template_cohort.py` |
+| registration (merge order, variable sources, codes) | `templates/new_cohort/config_snippets.yaml` |
+| synthetic test | `tests/test_<cohort>.py` from `templates/new_cohort/test_cohort.py` |
+
+For most cohorts the template module needs no code: the diagnosis comes from a
+code map, the demographics from a column map and the clinical variables from
+tables marked `generic: true`. Step by step, with the helpers for cohorts that
+need code: [docs/adding_a_cohort.md](docs/adding_a_cohort.md).
+

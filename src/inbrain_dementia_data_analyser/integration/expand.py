@@ -662,9 +662,12 @@ def expand_master(master_path: str | os.PathLike, out_path: str | os.PathLike, *
                   f"anchored/dated (check all_pct_date_collection)")
 
     # diagnosis spread (value + acq). v0.4.0: the stage and etiology of each visit
-    # (all_stage / all_etiology, aligned with all_diag) get their own windows.
+    # (all_stage / all_etiology, aligned with all_diag) get their own windows;
+    # v0.5.0: also the contributing etiologies (all_etiology_contrib).
     _dx_channels = [(name, col) for name, col in (("diag", "all_diag"), ("stage", "all_stage"),
-                                                  ("etiology", "all_etiology")) if col in df.columns]
+                                                  ("etiology", "all_etiology"),
+                                                  ("etiology_contrib", "all_etiology_contrib"))
+                    if col in df.columns]
     for _dx_name, _dx_col in _dx_channels:
         L_dval = df[_dx_col].tolist()
         L_ddate = (df["all_diag_date"].tolist() if "all_diag_date" in df.columns else [""] * n)

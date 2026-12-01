@@ -109,7 +109,7 @@ from functools import reduce
 
 from ..datasets.base import DatasetContext
 from ..diagnosis import (UDS_ETIOLOGIES, UDS_MCI_COLS, add_dx_columns,
-                         nacc_stage_etiology, trajectory_record)
+                         nacc_stage_etiology_contrib, trajectory_record)
 from ..fluid import plasma_series
 from ..imaging.scanner import add_scanner_channels, norm_vendor
 from ..imaging.sessions import session_id_columns
@@ -214,7 +214,7 @@ DX_UDS_COLS = [
 ]
 # v0.4.0: the UDS D1 fallback also needs the primary / contributing (…IF) columns
 DX_FLAG_COLS = list(dict.fromkeys(
-    DX_DERIVED_COLS + DX_UDS_COLS
+    DX_DERIVED_COLS + DX_UDS_COLS + ["NACCALZP", "NACCLBDP"]      # v0.5.0: contributing AD / LBD
     + [c for _e, flag_, if_ in UDS_ETIOLOGIES for c in (flag_, if_)] + UDS_MCI_COLS))
 
 # NPS columns (all numeric; negative values → NaN)
@@ -517,7 +517,7 @@ def build_diagnosis(df: pd.DataFrame) -> pd.DataFrame:
     _print("  §1  Diagnosis trajectory...")
     df = df.sort_values(["NACCID", "_date"])
     df["DX_LABEL"] = df.apply(_classify_nacc, axis=1)    # pre-0.4.0 label -> *_diag_legacy
-    df = add_dx_columns(df, nacc_stage_etiology)
+    df = add_dx_columns(df, nacc_stage_etiology_contrib)
 
     records = []
     for ptid, grp in df.groupby("NACCID"):

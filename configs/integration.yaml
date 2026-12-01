@@ -55,6 +55,9 @@ expand:
   - 1st_etiology
   - Lst_etiology
   - all_etiology
+  - 1st_etiology_contrib
+  - Lst_etiology_contrib
+  - all_etiology_contrib
   - epilepsy_any
   - 1st_diag_legacy
   - all_diag_legacy

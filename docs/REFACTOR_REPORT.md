@@ -306,3 +306,37 @@ Not changed: the A4 full-trial clinical tables (`Clinical/Raw Data/`, 2-4x
 the rows of the PRV2 tables) are not read, because their visit days are in
 `Clinical/Derived Data/`; ADNI `URMC_LABDATA` is not read.
 
+## 10. v0.5.0: contributing etiologies and new cohorts
+
+* **Contributing etiologies.** New columns `all_etiology_contrib`,
+  `1st_etiology_contrib`, `Lst_etiology_contrib`, `etiology_contrib_<w>` and
+  `etiology_contrib_at_anchor` (rules in `docs/diagnosis.md`). Recorded by
+  NACC, OASIS-3 and ABVIB (UDS Form D1 `…IF = 2`); `NA` in the other cohorts.
+  The label `all_diag` and `all_etiology` are unchanged. NACC reads the
+  contributing Alzheimer's and Lewy body disease from the derived `NACCALZP` /
+  `NACCLBDP` (the raw UDS v3 columns are not released).
+
+  Audit on the full data (2026-12-01; NACC = diagnosis step; every other column
+  of the three per-dataset tables identical to v0.4.1, lists aligned with
+  `all_diag` in every subject):
+
+  | Dataset | Visits (impaired) | Visits with ≥ 1 contributing | Subjects | Contributing etiologies (visits) |
+  | :--- | ---: | ---: | ---: | :--- |
+  | NACC | 204,031 (104,116) | 25,018 | 13,433 | Other 14,923; VaD 5,964; AD 3,725; LBD 2,050; FTD 793; CBS 296; PSP 173; MSA 5; HD 1 |
+  | OASIS-3 | 8,499 (1,844) | 277 | 190 | Other 189; AD 54; VaD 26; LBD 19; FTD 4 |
+  | ABVIB | 668 (239) | 64 | 45 | VaD 33; Other 25; AD 19 |
+
+  `Other` = non-neurodegenerative causes (depression, medications, systemic
+  illness ...). In OASIS-3, 4 visits with a contributing etiology have an
+  Unknown stage.
+* **New cohorts by pull request.** `CONTRIBUTING.md`,
+  `docs/adding_a_cohort.md`, `templates/new_cohort/` (dataset YAML,
+  configuration blocks, synthetic test, information sheet) and
+  `datasets/template_cohort.py`, a working pipeline driven by the dataset
+  YAML: diagnosis from a code map (`settings.diagnosis`), demographics from a
+  column map (`settings.demographics`), clinical variables from `generic`
+  tables, imaging from a LONI IDA export. `tests/test_template_cohort.py`
+  runs it end to end (pre-processing, merge, expanded master, anchor tool) on
+  synthetic data. Pull-request and issue templates in `.github/`.
+* Outputs of the ten cohorts are unchanged apart from the new columns.
+

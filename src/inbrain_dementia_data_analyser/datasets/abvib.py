@@ -50,7 +50,7 @@ from functools import reduce
 
 from ..clinical import AED_TEXT_RX, text_flag_series
 from ..datasets.base import DatasetContext
-from ..diagnosis import add_dx_columns, trajectory_record, uds_d1_stage_etiology
+from ..diagnosis import add_dx_columns, trajectory_record, uds_d1_stage_etiology_contrib
 from ..imaging.ida import (
     ida_build_acquisitions,
     ida_classify,
@@ -362,7 +362,7 @@ def build_diagnosis(df_raw: pd.DataFrame) -> pd.DataFrame:
     dx = normalise_id(df_raw.copy())
     dx = make_visit_date(dx)
     dx["DX_LABEL"] = dx.apply(_classify_abvib, axis=1)   # pre-0.4.0 label -> *_diag_legacy
-    dx = add_dx_columns(dx, uds_d1_stage_etiology)  # UDS D1 v1.2-v3 (upper/lower case)
+    dx = add_dx_columns(dx, uds_d1_stage_etiology_contrib)  # UDS D1 v1.2-v3 (upper/lower case)
     dx = dx.sort_values(["PTID", "_date",
                           "VISITNUM"] if "VISITNUM" in dx.columns
                         else ["PTID", "_date"])
