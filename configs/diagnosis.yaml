@@ -19,6 +19,7 @@ diag_map:
   IMPNOMCI: IMPNOMCI
   DEMENTIA-OTHER: Dementia-Other
   EPILEPSY: Dementia-Other
+  EPY: EPY                     # epilepsy flag inside the pre-0.4.0 labels (*_diag_legacy: CN+EPY); kept as is
   OTHER: OtherDx
   AD: AD
   DEMENTIA: Dementia-NOS

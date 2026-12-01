@@ -119,7 +119,8 @@ Fixed in v0.2.0 (2026-11-17); see section 7. Only one item is left:
   `Pre-processed`.
 * Marital status / employment / living situation are not harmonised across
   datasets yet (OASIS writes them as categorical series); ADNI ethnicity is
-  not extracted; the diagnosis token `EPY` is not in `diagnosis.yaml`.
+  not extracted. (The token `EPY` of the pre-0.4.0 labels is in
+  `diagnosis.yaml` since v0.5.0, mapped to itself.)
 * Licence of the code and authorship (`LICENSE`, `CITATION.cff`).
 * Outputs are written inside the raw-data folders (`Tables_<DS>/Integrated_<DS>/`),
   as the notebooks did. A separate output root is an easy addition if wanted.
@@ -339,4 +340,7 @@ the rows of the PRV2 tables) are not read, because their visit days are in
   runs it end to end (pre-processing, merge, expanded master, anchor tool) on
   synthetic data. Pull-request and issue templates in `.github/`.
 * Outputs of the ten cohorts are unchanged apart from the new columns.
+* `diagnosis.yaml`: `EPY: EPY`, the epilepsy flag of the legacy labels
+  (`*_diag_legacy`, e.g. `CN+EPY`); it removes the merge warning
+  "Diagnosis tokens NOT in DIAG_MAP: 'EPY'" and changes no value.
 
